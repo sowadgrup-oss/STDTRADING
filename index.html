@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUOTEX STD PRO - Small Town Bank Trading</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow-x: hidden;
+    }
+    .panel {
+      background-color: #111827;
+      border: 1px solid #1e293b;
+    }
+    .btn-up {
+      background: linear-gradient(135deg, #0faf59, #089146);
+    }
+    .btn-up:hover {
+      background: linear-gradient(135deg, #12c465, #0faf59);
+    }
+    .btn-down {
+      background: linear-gradient(135deg, #e53935, #c62828);
+    }
+    .btn-down:hover {
+      background: linear-gradient(135deg, #f44336, #e53935);
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #263248;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- AUTH MODAL (Sign In / Sign Up) -->
+  <div id="authModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-700/70">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-extrabold tracking-wider text-white">
+          QUOTEX <span class="text-sky-400">STD PRO</span>
+        </h1>
+        <p class="text-xs text-slate-400 mt-1">Integrated with Small Town Bank • Currency: STD</p>
+      </div>
+
+      <div class="flex mb-5 bg-[#090d16] p-1 rounded-lg border border-slate-800">
+        <button id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-md bg-sky-600 text-white transition">
+          Sign In
+        </button>
+        <button id="tabSignup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-md text-slate-400 hover:text-white transition">
+          Sign Up
+        </button>
+      </div>
+
+      <div id="authError" class="hidden mb-4 p-2.5 text-xs rounded-lg bg-red-500/20 border border-red-500/50 text-red-300"></div>
+      <div id="authSuccess" class="hidden mb-4 p-2.5 text-xs rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-300"></div>
+
+      <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+        <div id="nameField" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+          <input type="text" id="authName" placeholder="Enter your full name" class="w-full px-3 py-2.5 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email Address</label>
+          <input type="email" id="authEmail" required placeholder="trader@example.com" class="w-full px-3 py-2.5 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Password</label>
+          <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-3 py-2.5 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- WALLET MODAL (Deposit / Withdraw via Small Town Bank) -->
+  <div id="walletModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="panel w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-700/70">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 id="walletModalTitle" class="text-lg font-bold text-white">Deposit STD</h2>
+          <p class="text-xs text-slate-400">Gateway: Small Town Bank (Hub: <span class="text-sky-400 font-mono">0190509050</span>)</p>
+        </div>
+        <button onclick="closeWalletModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="flex mb-4 bg-[#090d16] p-1 rounded-lg border border-slate-800">
+        <button id="walletTabDeposit" onclick="switchWalletTab('deposit')" class="flex-1 py-2 text-xs font-bold rounded-md bg-emerald-600 text-white transition">
+          Deposit STD
+        </button>
+        <button id="walletTabWithdraw" onclick="switchWalletTab('withdraw')" class="flex-1 py-2 text-xs font-bold rounded-md text-slate-400 hover:text-white transition">
+          Withdraw STD
+        </button>
+      </div>
+
+      <div id="walletMsg" class="hidden mb-3 p-2.5 text-xs rounded-lg"></div>
+
+      <!-- DEPOSIT FORM -->
+      <form id="depositForm" onsubmit="handleBankDeposit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Small Town Bank Account Number</label>
+          <input type="text" id="depAccNo" required placeholder="Enter bank account number" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Bank Account Password / PIN</label>
+          <input type="password" id="depPassword" required placeholder="Enter current password or PIN" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Deposit Amount (STD)</label>
+          <input type="number" id="depAmount" required min="1" step="any" placeholder="e.g. 500" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" id="depSubmitBtn" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+          Verify &amp; Deposit STD
+        </button>
+      </form>
+
+      <!-- WITHDRAW FORM -->
+      <form id="withdrawForm" onsubmit="handleBankWithdraw(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Recipient Small Town Bank Account</label>
+          <input type="text" id="withAccNo" required placeholder="Enter recipient account number" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Withdraw Amount (STD)</label>
+          <input type="number" id="withAmount" required min="1" step="any" placeholder="e.g. 200" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="text-[11px] text-slate-400 bg-[#090d16] p-2 rounded border border-slate-800">
+          Instant transfer from Hub Account <span class="text-sky-400 font-mono">0190509050</span>.
+        </div>
+        <button type="submit" id="withSubmitBtn" class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
+          Send STD Instantly
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOP NAVBAR -->
+  <header class="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 sticky top-0 z-30">
+    <div class="flex items-center gap-4">
+      <div class="text-lg font-extrabold tracking-wide text-white">
+        QUOTEX <span class="text-sky-400 text-xs font-bold px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30">STD PRO</span>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Small Town Bank Connected
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <div class="bg-[#090d16] border border-slate-800 rounded-lg px-3 py-1.5 flex items-center gap-3">
+        <div>
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">Balance (STD)</div>
+          <div id="balanceDisplay" class="text-sm font-bold text-emerald-400">0.00 STD</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openWalletModal('deposit')" class="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded transition">
+            Deposit
+          </button>
+          <button onclick="openWalletModal('withdraw')" class="px-2.5 py-1 text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white rounded transition">
+            Withdraw
+          </button>
+        </div>
+      </div>
+
+      <div class="hidden sm:block text-right">
+        <div id="userDisplay" class="text-xs font-semibold text-white">Account</div>
+        <button onclick="logout()" class="text-[11px] text-red-400 hover:underline">Logout</button>
+      </div>
+      <button onclick="logout()" class="sm:hidden px-2.5 py-1.5 text-xs bg-red-500/20 text-red-400 border border-red-500/30 rounded-lg">
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 p-2">
+    
+    <!-- LEFT: MARKETS LIST -->
+    <aside class="lg:col-span-2 panel rounded-xl p-2 flex flex-col max-h-[260px] lg:max-h-[calc(100vh-80px)] overflow-y-auto scrollbar-thin">
+      <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1.5 border-b border-slate-800 mb-1">
+        Markets (8)
+      </div>
+      <div id="marketList" class="space-y-1"></div>
+    </aside>
+
+    <!-- CENTER: CHART AREA -->
+    <section class="lg:col-span-7 flex flex-col gap-2">
+      <div class="panel rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div id="activeMarketName" class="text-base font-bold text-white">Diamond</div>
+          <span id="activeMarketPayout" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">92%</span>
+          <div id="activePrice" class="text-sm font-mono font-bold text-amber-400">1250.00</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="chartCandleBtn" onclick="setChartType('candle')" class="px-2.5 py-1 text-xs rounded bg-sky-600 text-white font-semibold">Candles</button>
+          <button id="chartLineBtn" onclick="setChartType('line')" class="px-2.5 py-1 text-xs rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold">Line</button>
+        </div>
+      </div>
+
+      <div class="panel rounded-xl p-2 relative flex-1 min-h-[340px] lg:min-h-[430px] flex flex-col">
+        <canvas id="tradingChart" class="w-full h-full flex-1 rounded-lg"></canvas>
+      </div>
+
+      <!-- STATS & HISTORY -->
+      <div class="panel rounded-xl p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800">
+          <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Trade &amp; Wallet History</div>
+          <div class="flex items-center gap-4 text-xs">
+            <span>Total: <strong id="statTotal" class="text-white">0</strong></span>
+            <span>Wins: <strong id="statWins" class="text-emerald-400">0</strong></span>
+            <span>Losses: <strong id="statLosses" class="text-red-400">0</strong></span>
+            <span>Win Rate: <strong id="statRate" class="text-sky-400">0%</strong></span>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-40 overflow-y-auto scrollbar-thin">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-500 border-b border-slate-800">
+              <tr>
+                <th class="py-1.5 px-2">Market / Action</th>
+                <th class="py-1.5 px-2">Type</th>
+                <th class="py-1.5 px-2">Amount</th>
+                <th class="py-1.5 px-2">Entry</th>
+                <th class="py-1.5 px-2">Close</th>
+                <th class="py-1.5 px-2 text-right">Result</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody" class="divide-y divide-slate-800/60">
+              <tr>
+                <td colspan="6" class="py-4 text-center text-slate-500">No trades yet. Deposit STD to start trading!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: TRADE CONTROLS -->
+    <aside class="lg:col-span-3 flex flex-col gap-2">
+      <div class="panel rounded-xl p-4 space-y-4">
+        <div>
+          <label class="block text-[11px] text-slate-400 uppercase mb-1">Investment (STD)</label>
+          <input type="number" id="tradeAmount" value="100" min="1" step="10" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-white font-bold text-sm focus:outline-none focus:border-sky-500" />
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button onclick="setAmount(10)" class="py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300">10 STD</button>
+            <button onclick="setAmount(50)" class="py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300">50 STD</button>
+            <button onclick="setAmount(100)" class="py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300">100 STD</button>
+            <button onclick="setAmount(500)" class="py-1 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-300">500 STD</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 uppercase mb-1">Timeframe</label>
+          <select id="tradeTime" class="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-sky-500">
+            <option value="5">5 Seconds</option>
+            <option value="10" selected>10 Seconds</option>
+            <option value="15">15 Seconds</option>
+            <option value="30">30 Seconds</option>
+            <option value="60">1 Minute</option>
+          </select>
+        </div>
+
+        <div class="bg-[#090d16] p-2.5 rounded-lg border border-slate-800 flex justify-between text-xs">
+          <span class="text-slate-400">Potential Payout:</span>
+          <span id="payoutPreview" class="font-bold text-emerald-400">192.00 STD</span>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <button onclick="placeTrade('UP')" class="btn-up w-full py-3.5 rounded-xl font-extrabold text-white text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+            <span>▲</span> UP (CALL)
+          </button>
+          <button onclick="placeTrade('DOWN')" class="btn-down w-full py-3.5 rounded-xl font-extrabold text-white text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+            <span>▼</span> DOWN (PUT)
+          </button>
+        </div>
+      </div>
+
+      <!-- ACTIVE TRADES -->
+      <div class="panel rounded-xl p-3 flex-1 flex flex-col">
+        <div class="text-xs font-bold text-slate-300 uppercase tracking-wider pb-2 border-b border-slate-800 mb-2">
+          Active Trades (<span id="activeCount">0</span>)
+        </div>
+        <div id="activeTradesList" class="space-y-2 overflow-y-auto max-h-60 scrollbar-thin">
+          <div class="text-xs text-slate-500 text-center py-4">No active trades</div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    // ======= SMALL TOWN BANK FIREBASE CONFIG =======
+    const BANK_DB_BASE = 'https://small-town-bank-9d5fc-default-rtdb.firebaseio.com';
+    const HUB_ACCOUNT_NO = '0190509050';
+
+    // ======= MARKETS CONFIGURATION =======
+    const MARKETS = [
+      { id: 'diamond', name: 'Diamond', payout: 92, basePrice: 1250.00, volatility: 2.2 },
+      { id: 'gold', name: 'Gold', payout: 89, basePrice: 2340.50, volatility: 1.8 },
+      { id: 'silver', name: 'Silver', payout: 87, basePrice: 31.40, volatility: 0.12 },
+      { id: 'seven_hem', name: 'Seven Hem', payout: 91, basePrice: 770.00, volatility: 1.9 },
+      { id: 'eight_hem', name: 'Eight Hem', payout: 90, basePrice: 880.00, volatility: 2.0 },
+      { id: 'crystal_hem', name: 'Crystal Hem', payout: 94, basePrice: 412.50, volatility: 1.4 },
+      { id: 'platinum', name: 'Platinum', payout: 86, basePrice: 980.25, volatility: 1.5 },
+      { id: 'ruby_index', name: 'Ruby Index', payout: 88, basePrice: 550.75, volatility: 1.3 }
+    ];
+
+    const MAX_CANDLES = 60;
+    const marketData = {};
+    let currentMarket = MARKETS[0];
+    let chartType = 'candle';
+    let currentUser = null;
+    let authMode = 'login';
+    let balance = 0;
+    let activeTrades = [];
+    let tradeHistory = [];
+    let isWalletBusy = false;
+
+    // Initialize market candles
+    MARKETS.forEach(m => {
+      const candles = [];
+      let price = m.basePrice;
+      for (let i = 0; i < MAX_CANDLES; i++) {
+        const open = price;
+        const change = (Math.random() - 0.49) * m.volatility * 2;
+        const close = Math.max(1, open + change);
+        const high = Math.max(open, close) + Math.random() * m.volatility * 0.6;
+        const low = Math.max(0.5, Math.min(open, close) - Math.random() * m.volatility * 0.6);
+        candles.push({ open, high, low, close });
+        price = close;
+      }
+      marketData[m.id] = { candles, currentPrice: price };
+    });
+
+    // ======= AUTH SYSTEM =======
+    function getUsers() {
+      return JSON.parse(localStorage.getItem('qtx_std_users') || '[]');
+    }
+    function saveUsers(users) {
+      localStorage.setItem('qtx_std_users', JSON.stringify(users));
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('authError').classList.add('hidden');
+      document.getElementById('authSuccess').classList.add('hidden');
+      const tabLogin = document.getElementById('tabLogin');
+      const tabSignup = document.getElementById('tabSignup');
+      const nameField = document.getElementById('nameField');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (mode === 'signup') {
+        tabSignup.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-sky-600 text-white transition';
+        tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-400 hover:text-white transition';
+        nameField.classList.remove('hidden');
+        submitBtn.textContent = 'Create Account';
+      } else {
+        tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-md bg-sky-600 text-white transition';
+        tabSignup.className = 'flex-1 py-2 text-sm font-semibold rounded-md text-slate-400 hover:text-white transition';
+        nameField.classList.add('hidden');
+        submitBtn.textContent = 'Sign In';
+      }
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const name = document.getElementById('authName').value.trim();
+      const errBox = document.getElementById('authError');
+      const okBox = document.getElementById('authSuccess');
+      errBox.classList.add('hidden');
+      okBox.classList.add('hidden');
+
+      const users = getUsers();
+
+      if (authMode === 'signup') {
+        if (!name) {
+          errBox.textContent = 'Please enter your full name.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        if (users.find(u => u.email === email)) {
+          errBox.textContent = 'Account already exists with this email.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        const newUser = { name, email, password, balance: 0, history: [] };
+        users.push(newUser);
+        saveUsers(users);
+        okBox.textContent = 'Account created! Logging you in...';
+        okBox.classList.remove('hidden');
+        setTimeout(() => startSession(newUser), 500);
+      } else {
+        const user = users.find(u => u.email === email && u.password === password);
+        if (!user) {
+          errBox.textContent = 'Invalid email or password.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        startSession(user);
+      }
+    }
+
+    function startSession(user) {
+      currentUser = user;
+      balance = Number(user.balance) || 0;
+      tradeHistory = user.history || [];
+      localStorage.setItem('qtx_std_session', JSON.stringify(user));
+      document.getElementById('userDisplay').textContent = user.name;
+      document.getElementById('authModal').classList.add('hidden');
+      updateBalanceUI();
+      renderHistory();
+      renderStats();
+    }
+
+    function persistUserData() {
+      if (!currentUser) return;
+      currentUser.balance = balance;
+      currentUser.history = tradeHistory;
+      localStorage.setItem('qtx_std_session', JSON.stringify(currentUser));
+      const users = getUsers();
+      const idx = users.findIndex(u => u.email === currentUser.email);
+      if (idx !== -1) {
+        users[idx] = currentUser;
+        saveUsers(users);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('qtx_std_session');
+      currentUser = null;
+      activeTrades = [];
+      renderActiveTrades();
+      document.getElementById('authForm').reset();
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    const savedSession = localStorage.getItem('qtx_std_session');
+    if (savedSession) {
+      startSession(JSON.parse(savedSession));
+    }
+
+    // ======= SMALL TOWN BANK FIREBASE INTEGRATION =======
+    function openWalletModal(tab = 'deposit') {
+      document.getElementById('walletMsg').classList.add('hidden');
+      document.getElementById('walletModal').classList.remove('hidden');
+      switchWalletTab(tab);
+    }
+
+    function closeWalletModal() {
+      document.getElementById('walletModal').classList.add('hidden');
+    }
+
+    function switchWalletTab(tab) {
+      document.getElementById('walletMsg').classList.add('hidden');
+      const depTab = document.getElementById('walletTabDeposit');
+      const withTab = document.getElementById('walletTabWithdraw');
+      const depForm = document.getElementById('depositForm');
+      const withForm = document.getElementById('withdrawForm');
+      const title = document.getElementById('walletModalTitle');
+
+      if (tab === 'deposit') {
+        title.textContent = 'Deposit STD via Small Town Bank';
+        depTab.className = 'flex-1 py-2 text-xs font-bold rounded-md bg-emerald-600 text-white transition';
+        withTab.className = 'flex-1 py-2 text-xs font-bold rounded-md text-slate-400 hover:text-white transition';
+        depForm.classList.remove('hidden');
+        withForm.classList.add('hidden');
+      } else {
+        title.textContent = 'Withdraw STD via Small Town Bank';
+        withTab.className = 'flex-1 py-2 text-xs font-bold rounded-md bg-sky-600 text-white transition';
+        depTab.className = 'flex-1 py-2 text-xs font-bold rounded-md text-slate-400 hover:text-white transition';
+        withForm.classList.remove('hidden');
+        depForm.classList.add('hidden');
+      }
+    }
+
+    function showWalletMsg(text, isError = false) {
+      const box = document.getElementById('walletMsg');
+      box.textContent = text;
+      box.className = `mb-3 p-2.5 text-xs rounded-lg ${
+        isError
+          ? 'bg-red-500/20 border border-red-500/50 text-red-300'
+          : 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
+      }`;
+      box.classList.remove('hidden');
+    }
+
+    // Always fetches fresh uncached data from Firebase so PIN/Password changes apply immediately
+    async function fetchFreshBankRoot() {
+      const url = `${BANK_DB_BASE}/.json?_t=${Date.now()}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' }
+      });
+      if (!res.ok) throw new Error('Bank server unreachable');
+      return res.json();
+    }
+
+    async function locateBankAccount(accountNo, preloadedRoot = null) {
+      const root = preloadedRoot || await fetchFreshBankRoot();
+      if (!root || typeof root !== 'object') return null;
+
+      const containers = [
+        { path: '', obj: root },
+        { path: '/accounts', obj: root.accounts },
+        { path: '/users', obj: root.users }
+      ];
+
+      for (const c of containers) {
+        if (c.obj && typeof c.obj === 'object' && c.obj[accountNo] && typeof c.obj[accountNo] === 'object') {
+          return { path: `${c.path}/${accountNo}`, data: c.obj[accountNo] };
+        }
+      }
+
+      function searchNode(node, currentPath) {
+        if (!node || typeof node !== 'object') return null;
+        for (const [key, val] of Object.entries(node)) {
+          if (val && typeof val === 'object') {
+            const accField = String(val.accountNumber ?? val.accNo ?? val.account_number ?? val.number ?? '');
+            if (accField === String(accountNo)) {
+              return { path: `${currentPath}/${key}`, data: val };
+            }
+            const found = searchNode(val, `${currentPath}/${key}`);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      return searchNode(root, '');
+    }
+
+    // Checks current password or PIN (handles changed PINs dynamically from live DB node)
+    function verifyAccountCredential(accountData, enteredSecret) {
+      const input = String(enteredSecret ?? '').trim();
+      if (!input) return false;
+      const candidates = [
+        accountData.pin,
+        accountData.pincode,
+        accountData.password,
+        accountData.pass,
+        accountData.secret
+      ].filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+
+      if (candidates.length === 0) return false;
+      return candidates.some(v => String(v).trim() === input);
+    }
+
+    function extractBalanceField(data) {
+      if (typeof data.stdBalance === 'number') return { key: 'stdBalance', val: data.stdBalance };
+      if (typeof data.balance === 'number') return { key: 'balance', val: data.balance };
+      if (typeof data.std === 'number') return { key: 'std', val: data.std };
+      if (data.stdBalance !== undefined) return { key: 'stdBalance', val: Number(data.stdBalance) || 0 };
+      if (data.balance !== undefined) return { key: 'balance', val: Number(data.balance) || 0 };
+      return { key: 'balance', val: Number(data.std) || 0 };
+    }
+
+    async function handleBankDeposit(e) {
+      e.preventDefault();
+      if (!currentUser || isWalletBusy) return;
+
+      const accNo = document.getElementById('depAccNo').value.trim();
+      const secret = document.getElementById('depPassword').value;
+      const amount = parseFloat(document.getElementById('depAmount').value);
+      const btn = document.getElementById('depSubmitBtn');
+
+      if (!amount || amount <= 0) {
+        showWalletMsg('Please enter a valid STD amount.', true);
+        return;
+      }
+
+      isWalletBusy = true;
+      btn.disabled = true;
+      btn.textContent = 'Checking latest PIN & balance...';
+      document.getElementById('walletMsg').classList.add('hidden');
+
+      try {
+        const freshRoot = await fetchFreshBankRoot();
+        const found = await locateBankAccount(accNo, freshRoot);
+        if (!found) {
+          showWalletMsg('Small Town Bank account not found.', true);
+          return;
+        }
+
+        if (!verifyAccountCredential(found.data, secret)) {
+          showWalletMsg('Invalid Password or PIN! (Jodi PIN poriborton kore thaken, notun PIN din)', true);
+          return;
+        }
+
+        const balInfo = extractBalanceField(found.data);
+        if (balInfo.val < amount) {
+          showWalletMsg(`Insufficient STD in bank account. Available: ${balInfo.val.toFixed(2)} STD`, true);
+          return;
+        }
+
+        const newBankBal = Number((balInfo.val - amount).toFixed(2));
+        const patchUserRes = await fetch(`${BANK_DB_BASE}${found.path}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [balInfo.key]: newBankBal })
+        });
+        if (!patchUserRes.ok) throw new Error('Failed to debit bank account');
+
+        const hubFound = await locateBankAccount(HUB_ACCOUNT_NO, freshRoot);
+        if (hubFound) {
+          const hubBalInfo = extractBalanceField(hubFound.data);
+          const newHubBal = Number((hubBalInfo.val + amount).toFixed(2));
+          await fetch(`${BANK_DB_BASE}${hubFound.path}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [hubBalInfo.key]: newHubBal })
+          });
+        }
+
+        await fetch(`${BANK_DB_BASE}/transactions.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'DEPOSIT',
+            fromAccount: accNo,
+            toAccount: HUB_ACCOUNT_NO,
+            traderEmail: currentUser.email,
+            amount,
+            currency: 'STD',
+            timestamp: new Date().toISOString()
+          })
+        });
+
+        balance = Number((balance + amount).toFixed(2));
+        tradeHistory.unshift({
+          marketName: `Bank (${accNo})`,
+          direction: 'DEPOSIT',
+          amount,
+          entryPrice: 0,
+          closePrice: 0,
+          result: 'WIN',
+          profit: amount
+        });
+
+        persistUserData();
+        updateBalanceUI();
+        renderHistory();
+        renderStats();
+        document.getElementById('depositForm').reset();
+        showWalletMsg(`Successfully deposited ${amount.toFixed(2)} STD via ${HUB_ACCOUNT_NO}!`);
+      } catch (err) {
+        showWalletMsg(`Bank verification error: ${err.message}`, true);
+      } finally {
+        isWalletBusy = false;
+        btn.disabled = false;
+        btn.textContent = 'Verify & Deposit STD';
+      }
+    }
+
+    async function handleBankWithdraw(e) {
+      e.preventDefault();
+      if (!currentUser || isWalletBusy) return;
+
+      const recipientAcc = document.getElementById('withAccNo').value.trim();
+      const amount = parseFloat(document.getElementById('withAmount').value);
+      const btn = document.getElementById('withSubmitBtn');
+
+      if (!amount || amount <= 0) {
+        showWalletMsg('Please enter a valid STD withdrawal amount.', true);
+        return;
+      }
+      if (amount > balance) {
+        showWalletMsg('Insufficient STD balance in your trading account.', true);
+        return;
+      }
+
+      isWalletBusy = true;
+      btn.disabled = true;
+      btn.textContent = 'Sending from 0190509050...';
+      document.getElementById('walletMsg').classList.add('hidden');
+
+      try {
+        const freshRoot = await fetchFreshBankRoot();
+        const recipientFound = await locateBankAccount(recipientAcc, freshRoot);
+        if (!recipientFound) {
+          showWalletMsg('Recipient Small Town Bank account not found.', true);
+          return;
+        }
+
+        const hubFound = await locateBankAccount(HUB_ACCOUNT_NO, freshRoot);
+        if (hubFound) {
+          const hubBalInfo = extractBalanceField(hubFound.data);
+          if (hubBalInfo.val < amount) {
+            showWalletMsg(`Hub account ${HUB_ACCOUNT_NO} has insufficient STD liquidity.`, true);
+            return;
+          }
+          const newHubBal = Number((hubBalInfo.val - amount).toFixed(2));
+          await fetch(`${BANK_DB_BASE}${hubFound.path}.json`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [hubBalInfo.key]: newHubBal })
+          });
+        }
+
+        const recBalInfo = extractBalanceField(recipientFound.data);
+        const newRecBal = Number((recBalInfo.val + amount).toFixed(2));
+        const patchRecRes = await fetch(`${BANK_DB_BASE}${recipientFound.path}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [recBalInfo.key]: newRecBal })
+        });
+        if (!patchRecRes.ok) throw new Error('Failed to credit recipient bank account');
+
+        await fetch(`${BANK_DB_BASE}/transactions.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'WITHDRAW',
+            fromAccount: HUB_ACCOUNT_NO,
+            toAccount: recipientAcc,
+            traderEmail: currentUser.email,
+            amount,
+            currency: 'STD',
+            timestamp: new Date().toISOString()
+          })
+        });
+
+        balance = Number((balance - amount).toFixed(2));
+        tradeHistory.unshift({
+          marketName: `To (${recipientAcc})`,
+          direction: 'WITHDRAW',
+          amount,
+          entryPrice: 0,
+          closePrice: 0,
+          result: 'LOSS',
+          profit: 0
+        });
+
+        persistUserData();
+        updateBalanceUI();
+        renderHistory();
+        renderStats();
+        document.getElementById('withdrawForm').reset();
+        showWalletMsg(`Sent ${amount.toFixed(2)} STD from ${HUB_ACCOUNT_NO} to ${recipientAcc}!`);
+      } catch (err) {
+        showWalletMsg(`Withdraw error: ${err.message}`, true);
+      } finally {
+        isWalletBusy = false;
+        btn.disabled = false;
+        btn.textContent = 'Send STD Instantly';
+      }
+    }
+
+    // ======= UI RENDERING =======
+    function updateBalanceUI() {
+      document.getElementById('balanceDisplay').textContent =
+        balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' STD';
+    }
+
+    function renderMarkets() {
+      const container = document.getElementById('marketList');
+      container.innerHTML = MARKETS.map(m => {
+        const data = marketData[m.id];
+        const active = m.id === currentMarket.id;
+        return `
+          <button onclick="selectMarket('${m.id}')" class="w-full text-left px-2.5 py-2 rounded-lg transition border ${active ? 'bg-sky-600/20 border-sky-500/60 text-white' : 'bg-[#090d16] border-transparent hover:border-slate-700 text-slate-300'}">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold">${m.name}</span>
+              <span class="text-[10px] font-bold text-emerald-400">${m.payout}%</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 mt-0.5">${data.currentPrice.toFixed(2)}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectMarket(id) {
+      currentMarket = MARKETS.find(m => m.id === id);
+      document.getElementById('activeMarketName').textContent = currentMarket.name;
+      document.getElementById('activeMarketPayout').textContent = currentMarket.payout + '%';
+      updatePayoutPreview();
+      renderMarkets();
+      drawChart();
+    }
+
+    function setAmount(val) {
+      document.getElementById('tradeAmount').value = val;
+      updatePayoutPreview();
+    }
+
+    function updatePayoutPreview() {
+      const amt = parseFloat(document.getElementById('tradeAmount').value) || 0;
+      const total = amt + (amt * (currentMarket.payout / 100));
+      document.getElementById('payoutPreview').textContent = total.toFixed(2) + ' STD';
+    }
+
+    document.getElementById('tradeAmount').addEventListener('input', updatePayoutPreview);
+
+    function setChartType(type) {
+      chartType = type;
+      document.getElementById('chartCandleBtn').className = type === 'candle'
+        ? 'px-2.5 py-1 text-xs rounded bg-sky-600 text-white font-semibold'
+        : 'px-2.5 py-1 text-xs rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold';
+      document.getElementById('chartLineBtn').className = type === 'line'
+        ? 'px-2.5 py-1 text-xs rounded bg-sky-600 text-white font-semibold'
+        : 'px-2.5 py-1 text-xs rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold';
+      drawChart();
+    }
+
+    // ======= TRADING ENGINE =======
+    function placeTrade(direction) {
+      const amount = parseFloat(document.getElementById('tradeAmount').value);
+      const duration = parseInt(document.getElementById('tradeTime').value, 10);
+
+      if (!amount || amount <= 0) {
+        alert('Enter a valid STD investment amount.');
+        return;
+      }
+      if (amount > balance) {
+        alert('Insufficient STD balance! Please Deposit from Small Town Bank first.');
+        openWalletModal('deposit');
+        return;
+      }
+
+      balance = Number((balance - amount).toFixed(2));
+      persistUserData();
+      updateBalanceUI();
+
+      const trade = {
+        id: Date.now() + Math.random(),
+        marketId: currentMarket.id,
+        marketName: currentMarket.name,
+        payout: currentMarket.payout,
+        direction,
+        amount,
+        entryPrice: marketData[currentMarket.id].currentPrice,
+        remaining: duration,
+        duration
+      };
+
+      activeTrades.push(trade);
+      renderActiveTrades();
+    }
+
+    function renderActiveTrades() {
+      document.getElementById('activeCount').textContent = activeTrades.length;
+      const container = document.getElementById('activeTradesList');
+      if (activeTrades.length === 0) {
+        container.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No active trades</div>';
+        return;
+      }
+      container.innerHTML = activeTrades.map(t => {
+        const curr = marketData[t.marketId].currentPrice;
+        const winning = (t.direction === 'UP' && curr > t.entryPrice) || (t.direction === 'DOWN' && curr < t.entryPrice);
+        return `
+          <div class="bg-[#090d16] border border-slate-800 rounded-lg p-2.5 text-xs">
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-white">${t.marketName}</span>
+              <span class="${t.direction === 'UP' ? 'text-emerald-400' : 'text-red-400'}">${t.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>${t.amount.toFixed(2)} STD @ ${t.entryPrice.toFixed(2)}</span>
+              <span class="font-mono font-bold ${winning ? 'text-emerald-400' : 'text-red-400'}">${t.remaining}s</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyBody');
+      if (tradeHistory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-500">No trades yet. Deposit STD to start trading!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = tradeHistory.slice(0, 30).map(h => {
+        const isTx = h.direction === 'DEPOSIT' || h.direction === 'WITHDRAW';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-1.5 px-2 font-semibold text-white">${h.marketName}</td>
+            <td class="py-1.5 px-2 font-bold ${h.direction === 'UP' || h.direction === 'DEPOSIT' ? 'text-emerald-400' : 'text-red-400'}">${h.direction}</td>
+            <td class="py-1.5 px-2">${h.amount.toFixed(2)} STD</td>
+            <td class="py-1.5 px-2 font-mono text-slate-400">${isTx ? '-' : h.entryPrice.toFixed(2)}</td>
+            <td class="py-1.5 px-2 font-mono text-slate-400">${isTx ? '-' : h.closePrice.toFixed(2)}</td>
+            <td class="py-1.5 px-2 text-right font-bold ${h.result === 'WIN' ? 'text-emerald-400' : h.result === 'TIE' ? 'text-amber-400' : 'text-red-400'}">
+              ${h.direction === 'DEPOSIT' ? '+' + h.amount.toFixed(2) + ' STD'
+                : h.direction === 'WITHDRAW' ? '-' + h.amount.toFixed(2) + ' STD'
+                : h.result === 'WIN' ? '+' + h.profit.toFixed(2) + ' STD'
+                : h.result === 'TIE' ? '0.00 STD'
+                : '-' + h.amount.toFixed(2) + ' STD'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const tradesOnly = tradeHistory.filter(t => t.direction === 'UP' || t.direction === 'DOWN');
+      const total = tradesOnly.length;
+      const wins = tradesOnly.filter(t => t.result === 'WIN').length;
+      const losses = tradesOnly.filter(t => t.result === 'LOSS').length;
+      const rate = total > 0 ? ((wins / total) * 100).toFixed(1) : 0;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statWins').textContent = wins;
+      document.getElementById('statLosses').textContent = losses;
+      document.getElementById('statRate').textContent = rate + '%';
+    }
+
+    // ======= CANVAS CHART =======
+    const canvas = document.getElementById('tradingChart');
+    const ctx = canvas.getContext('2d');
+
+    function drawChart() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padRight = 65;
+      const padTop = 20;
+      const padBottom = 20;
+      const chartW = w - padRight;
+      const chartH = h - padTop - padBottom;
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, w, h);
+
+      const candles = marketData[currentMarket.id].candles;
+      let min = Infinity, max = -Infinity;
+      candles.forEach(c => {
+        if (c.low < min) min = c.low;
+        if (c.high > max) max = c.high;
+      });
+      const range = Math.max(0.01, max - min);
+      min -= range * 0.1;
+      max += range * 0.1;
+      const fullRange = max - min;
+
+      const priceToY = p => padTop + chartH - ((p - min) / fullRange) * chartH;
+
+      ctx.strokeStyle = '#182235';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px monospace';
+      for (let i = 0; i <= 5; i++) {
+        const y = padTop + (chartH / 5) * i;
+        const p = max - (fullRange / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(chartW, y);
+        ctx.stroke();
+        ctx.fillText(p.toFixed(2), chartW + 8, y + 4);
+      }
+
+      const step = chartW / MAX_CANDLES;
+
+      if (chartType === 'candle') {
+        candles.forEach((c, i) => {
+          const x = i * step + step * 0.5;
+          const isUp = c.close >= c.open;
+          ctx.strokeStyle = isUp ? '#0faf59' : '#e53935';
+          ctx.fillStyle = isUp ? '#0faf59' : '#e53935';
+
+          ctx.beginPath();
+          ctx.moveTo(x, priceToY(c.high));
+          ctx.lineTo(x, priceToY(c.low));
+          ctx.stroke();
+
+          const yOpen = priceToY(c.open);
+          const yClose = priceToY(c.close);
+          const bodyTop = Math.min(yOpen, yClose);
+          const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+          ctx.fillRect(x - step * 0.3, bodyTop, step * 0.6, bodyH);
+        });
+      } else {
+        ctx.beginPath();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        candles.forEach((c, i) => {
+          const x = i * step + step * 0.5;
+          const y = priceToY(c.close);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.lineTo((candles.length - 1) * step + step * 0.5, padTop + chartH);
+        ctx.lineTo(step * 0.5, padTop + chartH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      activeTrades.filter(t => t.marketId === currentMarket.id).forEach(t => {
+        const y = priceToY(t.entryPrice);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = t.direction === 'UP' ? '#0faf59' : '#e53935';
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(chartW, y);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const currP = marketData[currentMarket.id].currentPrice;
+      const currY = priceToY(currP);
+      ctx.save();
+      ctx.setLineDash([5, 3]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(0, currY);
+      ctx.lineTo(chartW, currY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(chartW + 2, currY - 9, padRight - 4, 18);
+      ctx.fillStyle = '#090d16';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(currP.toFixed(2), chartW + 6, currY + 4);
+    }
+
+    // ======= LIVE MARKET LOOP =======
+    setInterval(() => {
+      MARKETS.forEach(m => {
+        const data = marketData[m.id];
+        const open = data.currentPrice;
+        const delta = (Math.random() - 0.5) * m.volatility * 1.4;
+        const close = Math.max(1, open + delta);
+        const high = Math.max(open, close) + Math.random() * m.volatility * 0.4;
+        const low = Math.max(0.5, Math.min(open, close) - Math.random() * m.volatility * 0.4);
+        data.candles.push({ open, high, low, close });
+        if (data.candles.length > MAX_CANDLES) data.candles.shift();
+        data.currentPrice = close;
+      });
+
+      document.getElementById('activePrice').textContent = marketData[currentMarket.id].currentPrice.toFixed(2);
+      renderMarkets();
+      drawChart();
+
+      for (let i = activeTrades.length - 1; i >= 0; i--) {
+        const t = activeTrades[i];
+        t.remaining -= 1;
+        if (t.remaining <= 0) {
+          const closePrice = marketData[t.marketId].currentPrice;
+          let result = 'LOSS';
+          let profit = 0;
+
+          if (closePrice === t.entryPrice) {
+            result = 'TIE';
+            balance = Number((balance + t.amount).toFixed(2));
+          } else if ((t.direction === 'UP' && closePrice > t.entryPrice) || (t.direction === 'DOWN' && closePrice < t.entryPrice)) {
+            result = 'WIN';
+            profit = Number((t.amount * (t.payout / 100)).toFixed(2));
+            balance = Number((balance + t.amount + profit).toFixed(2));
+          }
+
+          tradeHistory.unshift({
+            marketName: t.marketName,
+            direction: t.direction,
+            amount: t.amount,
+            entryPrice: t.entryPrice,
+            closePrice,
+            result,
+            profit
+          });
+
+          activeTrades.splice(i, 1);
+          persistUserData();
+          updateBalanceUI();
+          renderHistory();
+          renderStats();
+        }
+      }
+      renderActiveTrades();
+    }, 1000);
+
+    window.addEventListener('resize', drawChart);
+
+    renderMarkets();
+    updatePayoutPreview();
+    drawChart();
+  </script>
+</body>
+</html>
